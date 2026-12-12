@@ -1,0 +1,27 @@
+rules_version = '2';
+
+// 朝霧キャストシステム用 Cloud Storage ルール案
+// 反映方法: Firebaseコンソール > Storage > ルール に貼り付けて公開する。
+// このファイルをGitHubに置くだけでは反映されない。
+//
+// 前提: 写真は公開表示用なので読み取りは公開、
+// アップロード・削除は管理者ログイン必須。画像ファイルのみ・5MBまで。
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // キャスト写真
+    match /casts/{castId}/{fileName} {
+      allow read: if true;
+      allow create, update: if request.auth != null
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null;
+    }
+
+    // 上記以外はすべて禁止
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
