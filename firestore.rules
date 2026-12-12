@@ -1,0 +1,27 @@
+rules_version = '2';
+
+// 朝霧キャストシステム用 Firestore ルール案
+// 反映方法: Firebaseコンソール > Firestore Database > ルール に貼り付けて公開する。
+// このファイルをGitHubに置くだけでは反映されない。
+//
+// 前提:
+// - お客様画面は未ログインで casts を読む（非表示キャストも含む全件読み）。
+//   非表示データの漏れを塞ぐには、公開側クエリを active==true に絞る改修とセットで
+//   read 条件を厳しくする必要がある（次フェーズ）。
+// - 書き込みは管理者ログイン（Firebase Authentication）必須にする。
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // キャスト情報: 読み取りは公開、書き込みはログイン済み管理者のみ
+    match /casts/{castId} {
+      allow read: if true;
+      allow create, update, delete: if request.auth != null;
+    }
+
+    // 上記以外はすべて禁止
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
